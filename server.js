@@ -280,11 +280,17 @@ function loadIpNames() {
   } catch {}
 }
 
-function rememberNameForIp(req, name) {
-  const clean = typeof name === "string" ? name.trim().slice(0, 30) : "";
+function getClientKey(req, deviceId) {
   const ip = getClientIp(req);
-  if (!ip || !clean) return;
-  knownNamesByIp.set(ip, { name: clean, updatedAt: Date.now() });
+  const dev = typeof deviceId === "string" ? deviceId.trim().slice(0, 64) : "";
+  return dev ? `${ip}::${dev}` : ip;
+}
+
+function rememberNameForIp(req, name, deviceId = "") {
+  const clean = typeof name === "string" ? name.trim().slice(0, 30) : "";
+  const key = getClientKey(req, deviceId);
+  if (!key || !clean) return;
+  knownNamesByIp.set(key, { name: clean, updatedAt: Date.now() });
   try {
     const obj = {};
     for (const [k, v] of knownNamesByIp.entries()) obj[k] = v;
@@ -660,11 +666,17 @@ const httpServer = http.createServer(async (req, res) => {
   }
 
   if (urlPath === "/api/pin/status" && req.method === "GET") {
-    const ip = getClientIp(req);
+    const reqUrl = new URL(req.url || "/", "http://localhost");
+    const deviceId = reqUrl.searchParams.get("deviceId") || "";
+    const key = getClientKey(req, deviceId);
+    const ipOnly = getClientIp(req);
+    const remembered = deviceId
+      ? (knownNamesByIp.get(key)?.name || "")
+      : (knownNamesByIp.get(ipOnly)?.name || "");
     return sendJson(res, 200, {
       configured: Boolean(pinConfig && pinConfig.pinHash),
       isAdminHost: isLocalRequest(req),
-      rememberedName: knownNamesByIp.get(ip)?.name || "",
+      rememberedName: remembered,
     });
   }
 
@@ -704,7 +716,7 @@ const httpServer = http.createServer(async (req, res) => {
         updatedAt: Date.now(),
       });
       if (typeof body.name === "string" && body.name.trim()) {
-        rememberNameForIp(req, body.name);
+        rememberNameForIp(req, body.name, body.deviceId || "");
       }
       return sendJson(res, 200, {
         ok: true,
@@ -734,14 +746,13 @@ const httpServer = http.createServer(async (req, res) => {
       }
       if (verifySecretScrypt(pin, pinConfig.pinSalt, pinConfig.pinHash)) {
         pinAttemptsByIp.delete(ip);
-        return sendJson(res, 200, { ok: true, token: issuePinToken() });
         if (typeof body.name === "string" && body.name.trim()) {
-          rememberNameForIp(req, body.name);
+          rememberNameForIp(req, body.name, body.deviceId || "");
         }
         return sendJson(res, 200, {
           ok: true,
           token: issuePinToken(),
-          rememberedName: knownNamesByIp.get(getClientIp(req))?.name || "",
+          rememberedName: knownNamesByIp.get(getClientKey(req, body.deviceId || ""))?.name || "",
         });
       }
       rec.count += 1;
@@ -863,7 +874,7 @@ wss.on("connection", (ws, req) => {
         }
         if (typeof message.realName === "string") {
           clientState.realName = message.realName.trim().slice(0, 30);
-          if (clientState.realName) rememberNameForIp(req, clientState.realName);
+          if (clientState.realName) rememberNameForIp(req, clientState.realName, message.deviceId || "");
         }
         if (typeof message.shareRealName === "boolean") {
           clientState.shareRealName = message.shareRealName;
@@ -966,7 +977,7 @@ wss.on("connection", (ws, req) => {
         }
         if (typeof message.realName === "string") {
           clientState.realName = message.realName.trim().slice(0, 30);
-          if (clientState.realName) rememberNameForIp(req, clientState.realName);
+          if (clientState.realName) rememberNameForIp(req, clientState.realName, message.deviceId || "");
         }
         if (typeof message.shareRealName === "boolean") {
           clientState.shareRealName = message.shareRealName;

@@ -2169,7 +2169,7 @@
       }
     }
 
-    let myRealName = localStorage.getItem("wifi_chat_real_name") || "";
+    let myRealName = sessionStorage.getItem("wifi_chat_session_name") || localStorage.getItem("wifi_chat_real_name") || "";
     let shareRealName = localStorage.getItem("wifi_chat_share_real") !== "0";
     let isAnonymousMode = localStorage.getItem("wifi_chat_anon_mode") !== "0";
     let savedName = sessionStorage.getItem("wifi_chat_name");
@@ -3415,7 +3415,7 @@
 
     if (window.PinSecurity) {
       window.PinSecurity.ensureUnlocked().then(() => {
-        myRealName = localStorage.getItem("wifi_chat_real_name") || myRealName;
+        myRealName = sessionStorage.getItem("wifi_chat_session_name") || localStorage.getItem("wifi_chat_real_name") || myRealName;
         shareRealName = localStorage.getItem("wifi_chat_share_real") !== "0";
         updateIdentityUI();
         connect();

@@ -235,9 +235,20 @@
     renderUnlockScreen(reason);
   }
 
+  function getDeviceId() {
+    let id = localStorage.getItem("wifi_chat_device_id");
+    if (!id) {
+      id = (global.crypto && global.crypto.randomUUID)
+        ? global.crypto.randomUUID()
+        : `dev-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      localStorage.setItem("wifi_chat_device_id", id);
+    }
+    return id;
+  }
+
   async function fetchServerStatus() {
     try {
-      const res = await fetch("/api/pin/status", { cache: "no-store" });
+      const res = await fetch(`/api/pin/status?deviceId=${encodeURIComponent(getDeviceId())}`, { cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       serverStatus = {
@@ -310,7 +321,7 @@
 
   function renderAdminSetupScreen() {
     ensureOverlay();
-    const savedRealName = localStorage.getItem("wifi_chat_real_name") || serverStatus.rememberedName || "";
+    const savedRealName = sessionStorage.getItem("wifi_chat_session_name") || localStorage.getItem("wifi_chat_real_name") || serverStatus.rememberedName || "";
     const card = overlayEl.querySelector("#pinCard");
     card.innerHTML = `
       <div class="pin-badge">👑</div>
@@ -355,6 +366,7 @@
         nameInp.focus();
         return;
       }
+      sessionStorage.setItem("wifi_chat_session_name", enteredName);
       localStorage.setItem("wifi_chat_real_name", enteredName);
       if (localStorage.getItem("wifi_chat_share_real") === null) {
         localStorage.setItem("wifi_chat_share_real", "1");
@@ -379,7 +391,7 @@
         const res = await fetch("/api/pin/setup", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pin: p1, confirmPin: p2, name: enteredName }),
+          body: JSON.stringify({ pin: p1, confirmPin: p2, name: enteredName, deviceId: getDeviceId() }),
         });
         const data = await res.json();
         if (!res.ok) {
@@ -422,7 +434,7 @@
 
   function renderUnlockScreen(reason = "") {
     ensureOverlay();
-    const savedRealName = localStorage.getItem("wifi_chat_real_name") || serverStatus.rememberedName || "";
+    const savedRealName = sessionStorage.getItem("wifi_chat_session_name") || localStorage.getItem("wifi_chat_real_name") || serverStatus.rememberedName || "";
     const card = overlayEl.querySelector("#pinCard");
     card.innerHTML = `
       <div class="pin-badge">🔒</div>
@@ -478,6 +490,7 @@
     function saveUnlockedUserName() {
       const enteredName = nameInp.value.trim().slice(0, 30);
       if (enteredName) {
+        sessionStorage.setItem("wifi_chat_session_name", enteredName);
         localStorage.setItem("wifi_chat_real_name", enteredName);
         if (localStorage.getItem("wifi_chat_share_real") === null) {
           localStorage.setItem("wifi_chat_share_real", "1");
@@ -510,7 +523,7 @@
         const res = await fetch("/api/pin/verify", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pin: candidate, name: nameInp.value.trim().slice(0, 30) }),
+          body: JSON.stringify({ pin: candidate, name: nameInp.value.trim().slice(0, 30), deviceId: getDeviceId() }),
         });
         const data = await res.json();
         if (res.ok && data.ok) {

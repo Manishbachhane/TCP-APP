@@ -2,48 +2,6 @@
   "general": {
     "history": [
       {
-        "id": "236efac1-ae7a-4ddc-bef3-59575a87ee53",
-        "clientId": "6f0dea77-93b3-4888-8730-c1cf8cc1f3cd",
-        "type": "chat",
-        "kind": "text",
-        "replyTo": null,
-        "reactions": {},
-        "status": "read",
-        "room": "general",
-        "name": "Hyderabadi Karela",
-        "text": "@Hyderabadi Karela heelo",
-        "time": "2026-12-04T14:34:35.878Z",
-        "edited": false
-      },
-      {
-        "id": "3e0c76a9-7967-4b7e-a3bb-f65b8e9ccf25",
-        "clientId": "1796633708773.1875",
-        "type": "chat",
-        "kind": "text",
-        "replyTo": null,
-        "reactions": {},
-        "status": "read",
-        "room": "general",
-        "name": "Paya Londa",
-        "text": "me ek example deta hu ki kese ham script tyar kr skte he",
-        "time": "2026-12-07T08:55:24.971Z",
-        "edited": false
-      },
-      {
-        "id": "e4d7adbb-fe07-4b18-9a4c-0beac4376110",
-        "clientId": "1796633708773.1875",
-        "type": "chat",
-        "kind": "text",
-        "replyTo": null,
-        "reactions": {},
-        "status": "read",
-        "room": "general",
-        "name": "Egg Roll Dhakkan Express",
-        "text": "apn ne ye line uthai",
-        "time": "2026-12-07T08:56:26.144Z",
-        "edited": false
-      },
-      {
         "id": "2adc5ddc-fd59-4373-a178-70ff088b47c4",
         "clientId": "1796633708773.1875",
         "type": "chat",
@@ -1534,16 +1492,80 @@
         "kind": "text",
         "replyTo": null,
         "reactions": {},
-        "status": "sent",
+        "status": "read",
         "room": "general",
         "name": "Kheema Pav Bhindi",
         "avatar": "",
         "text": "break",
         "time": "2026-12-07T12:28:46.531Z",
         "edited": false
+      },
+      {
+        "id": "3a647245-45cb-47d6-942a-9b93eabb6111",
+        "clientId": "ef229bc3-7d3c-4fac-b0ea-816e8c69255a",
+        "type": "chat",
+        "kind": "text",
+        "replyTo": null,
+        "reactions": {},
+        "status": "read",
+        "room": "general",
+        "name": "Tandoori Khatmal",
+        "avatar": "",
+        "text": "chalo na",
+        "time": "2026-12-07T12:33:10.982Z",
+        "edited": false
+      },
+      {
+        "id": "msg-1796646796405-7lht7wba4mr",
+        "clientId": "1796646785229.3577",
+        "type": "chat",
+        "kind": "text",
+        "replyTo": null,
+        "reactions": {},
+        "status": "read",
+        "room": "general",
+        "name": "Desi Londa",
+        "avatar": "",
+        "text": "chalo na",
+        "time": "2026-12-07T12:33:16.414Z",
+        "edited": false
+      },
+      {
+        "id": "c84bd8b1-33bf-461b-a07d-517baf23f350",
+        "clientId": "1796648053993.8198",
+        "type": "chat",
+        "kind": "poll",
+        "poll": {
+          "question": "vote kro",
+          "options": [
+            {
+              "text": "maggie",
+              "votes": [
+                "1796648053993.8198",
+                "8f00d056-05ad-43a9-9eab-7695849d9b17"
+              ]
+            },
+            {
+              "text": "oats",
+              "votes": []
+            },
+            {
+              "text": "not interested",
+              "votes": []
+            }
+          ]
+        },
+        "replyTo": null,
+        "reactions": {},
+        "status": "read",
+        "room": "general",
+        "name": "Anda Nalla Nawab",
+        "text": "📊 Poll: vote kro",
+        "time": "2026-12-07T12:54:52.403Z",
+        "edited": false
       }
     ],
-    "adminClientId": "1796646520020.4124",
+    "adminClientId": "1796648053993.8198",
     "pinned": null,
     "kind": "public",
     "discoverable": true,
