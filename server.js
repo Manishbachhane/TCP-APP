@@ -209,19 +209,15 @@ function countOtherWebClients(room, excludeClientId) {
   return count;
 }
 
-function getGroupList(forClientId = null) {
-  const list = [];
-  for (const [name, g] of groups.entries()) {
-    if (g.kind === "public" && g.discoverable === false && g.adminClientId !== forClientId) continue;
-    if ((g.kind === "private" || g.kind === "dm") && !canAccessGroup(g, forClientId)) continue;
-    list.push({
-      name,
-      kind: g.kind || "public",
-      discoverable: g.discoverable !== false,
-      count: getGroupMembers(name).length,
-    });
-  }
-  return list;
+function getGroupList() {
+  return [
+    {
+      name: DEFAULT_GROUP,
+      kind: "public",
+      discoverable: true,
+      count: getGroupMembers(DEFAULT_GROUP).length,
+    },
+  ];
 }
 
 function broadcastGroupState(room) {
@@ -859,11 +855,10 @@ wss.on("connection", (ws, req) => {
       if (message.type === "join") {
         const prevRoom = clientState.room;
         const targetClientId = (typeof message.clientId === "string" && message.clientId.trim()) ? message.clientId.trim().slice(0, 64) : clientState.clientId;
-        const { name: nextRoom, group: nextGroup } = getOrCreateGroup(message.room, {
-          kind: message.kind,
-          discoverable: message.discoverable,
+        const { name: nextRoom, group: nextGroup } = getOrCreateGroup(DEFAULT_GROUP, {
+          kind: "public",
+          discoverable: true,
           adminClientId: targetClientId,
-          allowedClientIds: message.kind === "private" ? [targetClientId] : [],
         });
         if (!canAccessGroup(nextGroup, targetClientId)) {
           ws.send(JSON.stringify({ type: "error", message: "Access denied: private group or DM." }));
@@ -917,26 +912,7 @@ wss.on("connection", (ws, req) => {
       }
 
       if (message.type === "create_channel") {
-        const clean = sanitizeGroup(message.room || "");
-        if (!clean || clean.startsWith("dm:")) return;
-        const kind = message.kind === "private" ? "private" : "public";
-        const discoverable = kind === "public" ? message.discoverable !== false : false;
-        const { name: nextRoom, group: nextGroup } = getOrCreateGroup(clean, {
-          kind,
-          discoverable,
-          adminClientId: clientState.clientId,
-          allowedClientIds: kind === "private" ? [clientState.clientId] : [],
-        });
-        if (kind === "private" && !nextGroup.allowedClientIds.includes(clientState.clientId)) {
-          nextGroup.allowedClientIds.push(clientState.clientId);
-        }
-        scheduleSaveHistory();
-        const prevRoom = clientState.room;
-        clientState.room = nextRoom;
-        ensureRoomAdmin(nextRoom, clientState.clientId);
-        ws.send(JSON.stringify({ type: "history", room: nextRoom, messages: nextGroup.history, pinned: nextGroup.pinned, adminClientId: nextGroup.adminClientId }));
-        broadcastGroupState(prevRoom);
-        broadcastGroupState(nextRoom);
+        ws.send(JSON.stringify({ type: "error", message: "Only #general group is enabled." }));
         return;
       }
 
@@ -1057,11 +1033,11 @@ wss.on("connection", (ws, req) => {
       }
 
       if (message.type === "reaction_fx" && typeof message.fx === "string") {
-        const allowedFx = new Set(["slap", "punch", "kick", "splash", "like", "party", "fire"]);
-        const fx = allowedFx.has(message.fx) ? message.fx : "like";
+        const cleanFx = message.fx.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 64);
+        const fx = cleanFx || "attack";
         const now = Date.now();
         clientState.fxTimestamps = (clientState.fxTimestamps || []).filter((t) => now - t < 3000);
-        if (clientState.fxTimestamps.length >= 6) {
+        if (clientState.fxTimestamps.length >= 20) {
           ws.send(JSON.stringify({ type: "error", message: "Reaction cooldown: slow down!" }));
           return;
         }
@@ -1070,11 +1046,24 @@ wss.on("connection", (ws, req) => {
         const fxId = (typeof message.id === "string" && message.id.trim()) ? message.id.trim().slice(0, 64) : crypto.randomUUID();
         if (!markMessageSeen(fxId)) return;
         const { name: room } = getOrCreateGroup(message.room || clientState.room);
+        let gifUrl = "";
+        if (typeof message.gifUrl === "string" && message.gifUrl.startsWith("/gifs/")) {
+          const safeFile = path.basename(decodeURIComponent(message.gifUrl.slice("/gifs/".length)));
+          if (safeFile && !safeFile.includes("..")) {
+            gifUrl = `/gifs/${encodeURIComponent(safeFile)}`;
+          }
+        }
+        const durationMs = Number.isFinite(Number(message.durationMs))
+          ? Math.min(10000, Math.max(800, Math.round(Number(message.durationMs))))
+          : undefined;
         const payload = {
           type: "reaction_fx",
           id: fxId,
           room,
           fx,
+          gifUrl: gifUrl || undefined,
+          label: typeof message.label === "string" ? message.label.trim().slice(0, 40) : undefined,
+          durationMs,
           senderName: (typeof message.senderName === "string" ? message.senderName.trim().slice(0, 30) : "") || clientState.name,
           targetName: typeof message.targetName === "string" ? message.targetName.trim().slice(0, 30) : "",
           targetAvatar: typeof message.targetAvatar === "string" ? message.targetAvatar.slice(0, 8) : "🎯",

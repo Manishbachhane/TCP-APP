@@ -1,4 +1,4 @@
-const CACHE_NAME = "wifi-chat-shell-v4";
+const CACHE_NAME = "wifi-chat-shell-v11";
 const APP_SHELL = [
   "/",
   "/manifest.json",

@@ -1,177 +1,169 @@
 /**
- * Ludo-style interactive reaction overlay & Web Audio SFX engine.
- * - Non-blocking overlay over chat/game area (pointer-events: none).
- * - Each trigger spawns an independent animation (3 clicks = 3 separate animations).
- * - Includes Hand Slap, Fist/Punch, Playful Character Leg/Kick toward avatar,
- *   Water Splash, Like, Party, and Fire Boom.
+ * Bottom-anchored centered raw GIF reaction stage & Web Audio SFX engine.
+ * - No card background, no border, no tag, no progress bar — raw GIF only.
+ * - Fixed at horizontal center, attached flush to bottom above the bar.
+ * - Smooth opacity fade in/out in place (position never shifts).
  */
 (function (global) {
   "use strict";
 
-  const FX_CATALOG = [
-    { id: "slap", emoji: "👋", label: "Slap" },
-    { id: "punch", emoji: "👊", label: "Punch" },
-    { id: "kick", emoji: "🦵", label: "Kick" },
-    { id: "splash", emoji: "💦", label: "Splash" },
-    { id: "like", emoji: "👍", label: "Like" },
-    { id: "party", emoji: "🥳", label: "Party" },
-    { id: "fire", emoji: "🔥", label: "Boom" },
+  const DEFAULT_DURATION_MS = 2800;
+  const ENTER_MS = 220;
+  const EXIT_MS = 320;
+
+  // Calibrated from each GIF's actual frame count & delay timing
+  const GIF_PRESETS = [
+    { id: "attack", file: "attack.gif", emoji: "⚔️", label: "Attack", durationMs: 5800 },
+    { id: "pfight", file: "pfight.gif", emoji: "🥊", label: "Fight", durationMs: 2800 },
+    { id: "water", file: "water.gif", emoji: "💦", label: "Water", durationMs: 2800 },
+    { id: "dance", file: "dance.gif", emoji: "💃", label: "Dance", durationMs: 2600 },
+    { id: "stickman-dance", file: "stickman-dance.gif", emoji: "🕺", label: "Stick Dance", durationMs: 2800 },
+    { id: "nunudance", file: "nunudance.gif", emoji: "🎉", label: "Nunu Dance", durationMs: 2600 },
+    { id: "funny-stick-figure", file: "funny-stick-figure.gif", emoji: "🤪", label: "Funny", durationMs: 3200 },
+    { id: "play", file: "play.gif", emoji: "🎮", label: "Play", durationMs: 4000 },
+    { id: "stick-man-shaking", file: "stick-man-shaking.gif", emoji: "🫨", label: "Shaking", durationMs: 2600 },
+    { id: "wagging-finger-finger-wagging", file: "wagging-finger-finger-wagging.gif", emoji: "☝️", label: "No No", durationMs: 2400 },
+    { id: "sambhand", file: "sambhand.gif", emoji: "🤝", label: "Sambhand", durationMs: 2400 },
   ];
 
+  const FX_CATALOG = GIF_PRESETS.map((item) => ({
+    ...item,
+    url: `/gifs/${encodeURIComponent(item.file)}`,
+  }));
+
   let muted = localStorage.getItem("wifi_chat_sfx_muted") === "1";
-  let overlayEl = null;
   let audioCtx = null;
+  let playTimer = null;
+  let exitTimer = null;
+  let playSeq = 0;
   const recentClicks = [];
+  const catalogListeners = new Set();
+
+  function formatLabel(name) {
+    return String(name || "GIF")
+      .replace(/[-_]+/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase())
+      .slice(0, 22);
+  }
 
   function ensureStyles() {
-    if (document.getElementById("reactionsFxStyles")) return;
+    const existing = document.getElementById("reactionsFxStyles");
+    if (existing) existing.remove();
     const style = document.createElement("style");
     style.id = "reactionsFxStyles";
     style.textContent = `
-      .fx-overlay {
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        z-index: 5000;
-        overflow: hidden;
-      }
-      .fx-node {
-        position: absolute;
+      .chat-stage-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
         display: flex;
         flex-direction: column;
-        align-items: center;
-        gap: 4px;
-        pointer-events: none;
-        will-change: transform, opacity;
+        overflow: hidden;
       }
-      .fx-tag {
-        font-size: 11px;
-        font-weight: 700;
-        padding: 2px 8px;
-        border-radius: 999px;
-        background: rgba(15, 23, 42, 0.78);
-        color: #fff;
-        white-space: nowrap;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-      }
-      .fx-emoji-big {
-        font-size: 46px;
-        filter: drop-shadow(0 6px 12px rgba(0,0,0,0.25));
-      }
-      .fx-slap { animation: fxSlap 1.25s cubic-bezier(.22,1,.36,1) forwards; }
-      .fx-punch { animation: fxPunch 1.15s cubic-bezier(.22,1,.36,1) forwards; }
-      .fx-splash { animation: fxSplash 1.35s ease-out forwards; }
-      .fx-like { animation: fxLike 1.4s ease-out forwards; }
-      .fx-party { animation: fxParty 1.5s ease-out forwards; }
-      .fx-fire { animation: fxFire 1.25s ease-out forwards; }
 
-      .fx-kick-stage {
+      .gif-fx-stage {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        transform: translateX(-50%);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 30;
         display: flex;
-        align-items: center;
-        gap: 18px;
-        animation: fxKickStage 1.5s ease-out forwards;
-      }
-      .fx-kick-char {
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        font-size: 38px;
-        animation: fxKickDash 0.65s cubic-bezier(.2,1.2,.4,1) forwards;
-      }
-      .fx-kick-target {
-        display: inline-flex;
-        align-items: center;
+        align-items: flex-end;
         justify-content: center;
-        width: 46px;
-        height: 46px;
-        border-radius: 50%;
-        background: #fef3c7;
-        border: 2px solid #f59e0b;
-        font-size: 24px;
-        animation: fxTargetPop 1.5s ease-out forwards;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        margin: 0;
+        will-change: opacity;
       }
-      @keyframes fxSlap {
-        0% { opacity: 0; transform: translate(-40px, 20px) scale(0.5) rotate(-35deg); }
-        30% { opacity: 1; transform: translate(0, 0) scale(1.3) rotate(12deg); }
-        60% { opacity: 1; transform: translate(8px, -10px) scale(1.05) rotate(-8deg); }
-        100% { opacity: 0; transform: translate(20px, -60px) scale(0.8); }
+
+      .gif-fx-stage.is-visible {
+        visibility: visible;
+        animation: gifStageFadeIn ${ENTER_MS}ms ease-out forwards;
       }
-      @keyframes fxPunch {
-        0% { opacity: 0; transform: scale(0.3) translateX(-60px); }
-        35% { opacity: 1; transform: scale(1.45) translateX(10px); }
-        65% { opacity: 1; transform: scale(1.15) translateX(0); }
-        100% { opacity: 0; transform: scale(0.7) translateY(-50px); }
+
+      .gif-fx-stage.is-exiting {
+        visibility: visible;
+        animation: gifStageFadeOut ${EXIT_MS}ms ease-in forwards;
       }
-      @keyframes fxSplash {
-        0% { opacity: 0; transform: scale(0.4) translateY(30px); }
-        35% { opacity: 1; transform: scale(1.35) translateY(-10px); }
-        100% { opacity: 0; transform: scale(1.6) translateY(-70px); }
+
+      .gif-fx-media {
+        display: block;
+        max-width: min(300px, 84vw);
+        max-height: min(220px, 38vh);
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        object-position: bottom center;
+        background: transparent;
+        border: 0;
+        margin: 0;
+        padding: 0;
       }
-      @keyframes fxLike {
-        0% { opacity: 0; transform: translateY(30px) scale(0.5); }
-        30% { opacity: 1; transform: translateY(-10px) scale(1.25) rotate(-10deg); }
-        100% { opacity: 0; transform: translateY(-90px) scale(0.95) rotate(8deg); }
+
+      @keyframes gifStageFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
       }
-      @keyframes fxParty {
-        0% { opacity: 0; transform: scale(0.4) rotate(-20deg); }
-        35% { opacity: 1; transform: scale(1.35) rotate(12deg); }
-        100% { opacity: 0; transform: translateY(-85px) scale(0.9) rotate(-10deg); }
+
+      @keyframes gifStageFadeOut {
+        from { opacity: 1; }
+        to { opacity: 0; }
       }
-      @keyframes fxFire {
-        0% { opacity: 0; transform: scale(0.5); }
-        40% { opacity: 1; transform: scale(1.45); }
-        100% { opacity: 0; transform: translateY(-75px) scale(1.1); }
-      }
-      @keyframes fxKickStage {
-        0% { opacity: 0; transform: translateY(20px) scale(0.8); }
-        15% { opacity: 1; transform: translateY(0) scale(1); }
-        80% { opacity: 1; transform: translateY(-20px) scale(1); }
-        100% { opacity: 0; transform: translateY(-55px) scale(0.85); }
-      }
-      @keyframes fxKickDash {
-        0% { transform: translateX(-30px) rotate(-10deg); }
-        55% { transform: translateX(10px) rotate(14deg) scale(1.12); }
-        100% { transform: translateX(0) rotate(0deg); }
-      }
-      @keyframes fxTargetPop {
-        0%, 35% { transform: translateX(0) scale(1); }
-        55% { transform: translateX(26px) scale(1.15) rotate(18deg); }
-        100% { transform: translateX(48px) scale(0.85) rotate(30deg); }
-      }
+
       .rx-bar {
         display: flex;
         align-items: center;
         gap: 6px;
-        padding: 6px 14px;
+        padding: 7px 14px;
         background: var(--surface);
         border-top: 1px solid var(--border);
         overflow-x: auto;
+        flex-shrink: 0;
       }
+
       .rx-btn {
         border: 1px solid var(--border);
         background: var(--surface-alt);
         color: var(--text);
         border-radius: 999px;
-        padding: 4px 10px;
+        padding: 5px 11px;
         font-size: 12px;
         font-weight: 600;
         cursor: pointer;
         white-space: nowrap;
-        transition: transform 0.1s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
       }
-      .rx-btn:active { transform: scale(0.92); }
+
+      .rx-btn:active { transform: scale(0.93); }
       .rx-btn:hover { background: var(--hover-bg); }
+      .rx-btn.active {
+        border-color: var(--primary);
+        background: var(--hover-bg);
+      }
     `;
     document.head.appendChild(style);
   }
 
-  function ensureOverlay() {
+  function getStage() {
     ensureStyles();
-    if (overlayEl) return overlayEl;
-    overlayEl = document.createElement("div");
-    overlayEl.className = "fx-overlay";
-    document.body.appendChild(overlayEl);
-    return overlayEl;
+    let stage = document.getElementById("gifFxStage");
+    if (stage) return stage;
+
+    const wrap = document.querySelector(".chat-stage-wrap") || document.querySelector(".main") || document.body;
+    stage = document.createElement("div");
+    stage.id = "gifFxStage";
+    stage.className = "gif-fx-stage";
+    stage.setAttribute("aria-live", "polite");
+    stage.setAttribute("aria-hidden", "true");
+    wrap.appendChild(stage);
+    return stage;
   }
 
   function playSfx(fx) {
@@ -180,46 +172,41 @@
       const Ctx = global.AudioContext || global.webkitAudioContext;
       if (!Ctx) return;
       if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => { });
+      }
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.connect(gain);
       gain.connect(audioCtx.destination);
 
-      if (fx === "slap" || fx === "punch") {
+      if (fx === "attack" || fx === "pfight") {
         osc.type = "triangle";
-        osc.frequency.setValueAtTime(fx === "slap" ? 520 : 180, now);
-        osc.frequency.exponentialRampToValueAtTime(60, now + 0.14);
-        gain.gain.setValueAtTime(0.16, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.frequency.setValueAtTime(fx === "attack" ? 420 : 220, now);
+        osc.frequency.exponentialRampToValueAtTime(65, now + 0.16);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
         osc.start(now);
-        osc.stop(now + 0.16);
-      } else if (fx === "kick") {
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(240, now);
-        osc.frequency.exponentialRampToValueAtTime(90, now + 0.18);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-        osc.start(now);
-        osc.stop(now + 0.2);
-      } else if (fx === "splash") {
+        osc.stop(now + 0.18);
+      } else if (fx === "water") {
         osc.type = "sine";
         osc.frequency.setValueAtTime(420, now);
-        osc.frequency.linearRampToValueAtTime(760, now + 0.12);
+        osc.frequency.linearRampToValueAtTime(760, now + 0.14);
         gain.gain.setValueAtTime(0.1, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.start(now);
         osc.stop(now + 0.23);
       } else {
         osc.type = "sine";
-        osc.frequency.setValueAtTime(587, now);
-        osc.frequency.setValueAtTime(880, now + 0.08);
-        gain.gain.setValueAtTime(0.09, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.setValueAtTime(780, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.start(now);
-        osc.stop(now + 0.25);
+        osc.stop(now + 0.23);
       }
-    } catch {}
+    } catch { }
   }
 
   function canSendReaction() {
@@ -227,51 +214,124 @@
     while (recentClicks.length && now - recentClicks[0] > 3000) {
       recentClicks.shift();
     }
-    if (recentClicks.length >= 6) return false;
+    if (recentClicks.length >= 20) return false;
     recentClicks.push(now);
     return true;
   }
 
-  function play(data) {
-    const ov = ensureOverlay();
-    const fx = data.fx || "like";
-    const meta = FX_CATALOG.find((x) => x.id === fx) || FX_CATALOG[4];
-
-    const node = document.createElement("div");
-    node.className = "fx-node";
-    // Randomize position inside central chat area so 3 clicks spawn 3 separate visible animations
-    const leftPct = 22 + Math.random() * 54;
-    const topPct = 28 + Math.random() * 40;
-    node.style.left = `${leftPct}%`;
-    node.style.top = `${topPct}%`;
-
-    const tag = document.createElement("div");
-    tag.className = "fx-tag";
-    tag.textContent = data.senderName
-      ? (fx === "kick" && data.targetName ? `${data.senderName} 🦵 ${data.targetName}` : `${data.senderName}: ${meta.label}!`)
-      : meta.label;
-
-    if (fx === "kick") {
-      const stage = document.createElement("div");
-      stage.className = "fx-kick-stage";
-      const charEl = document.createElement("div");
-      charEl.className = "fx-kick-char";
-      charEl.textContent = "🏃💨🦵✨";
-      const targetEl = document.createElement("div");
-      targetEl.className = "fx-kick-target";
-      targetEl.textContent = data.targetAvatar || "🎯";
-      stage.append(charEl, targetEl);
-      node.append(stage, tag);
-    } else {
-      const icon = document.createElement("div");
-      icon.className = `fx-emoji-big fx-${fx}`;
-      icon.textContent = fx === "slap" ? "👋💥" : (fx === "punch" ? "👊💥" : (fx === "splash" ? "💦🌊" : meta.emoji));
-      node.append(icon, tag);
+  function setActiveButton(fxId) {
+    const buttons = document.querySelectorAll("#reactionFxBar .rx-btn[data-fx]");
+    for (const btn of buttons) {
+      btn.classList.toggle("active", Boolean(fxId) && btn.dataset.fx === fxId);
     }
+  }
 
-    ov.appendChild(node);
-    playSfx(fx);
-    setTimeout(() => node.remove(), 1550);
+  function resolveMeta(data) {
+    const id = typeof data.fx === "string" ? data.fx.trim().toLowerCase() : "";
+    const found = FX_CATALOG.find((item) => item.id === id);
+    if (found) return found;
+
+    const gifUrl = typeof data.gifUrl === "string" && data.gifUrl.startsWith("/gifs/")
+      ? data.gifUrl
+      : FX_CATALOG[0].url;
+    const durationMs = Number.isFinite(Number(data.durationMs))
+      ? Math.min(10000, Math.max(800, Math.round(Number(data.durationMs))))
+      : DEFAULT_DURATION_MS;
+    return {
+      id: id || "gif",
+      emoji: "🎞️",
+      label: (typeof data.label === "string" && data.label.trim()) || formatLabel(id),
+      url: gifUrl,
+      durationMs,
+    };
+  }
+
+  function clearTimers() {
+    if (playTimer) {
+      clearTimeout(playTimer);
+      playTimer = null;
+    }
+    if (exitTimer) {
+      clearTimeout(exitTimer);
+      exitTimer = null;
+    }
+  }
+
+  function play(data = {}) {
+    const stage = getStage();
+    const meta = resolveMeta(data);
+    const durationMs = Number.isFinite(Number(data.durationMs))
+      ? Math.min(10000, Math.max(800, Math.round(Number(data.durationMs))))
+      : meta.durationMs;
+
+    clearTimers();
+    const seq = ++playSeq;
+
+    stage.classList.remove("is-visible", "is-exiting");
+    stage.innerHTML = "";
+    stage.setAttribute("aria-hidden", "false");
+
+    const img = document.createElement("img");
+    img.className = "gif-fx-media";
+    img.alt = meta.label;
+    img.src = `${meta.url}?t=${Date.now()}_${seq}`;
+    stage.appendChild(img);
+
+    void stage.offsetWidth;
+    stage.classList.add("is-visible");
+    setActiveButton(meta.id);
+    playSfx(meta.id);
+
+    playTimer = setTimeout(() => {
+      if (seq !== playSeq) return;
+      stage.classList.remove("is-visible");
+      stage.classList.add("is-exiting");
+
+      exitTimer = setTimeout(() => {
+        if (seq !== playSeq) return;
+        stage.classList.remove("is-exiting");
+        stage.setAttribute("aria-hidden", "true");
+        stage.innerHTML = "";
+        setActiveButton("");
+      }, EXIT_MS);
+    }, durationMs);
+  }
+
+  function syncServerGifs() {
+    if (typeof fetch !== "function") return;
+    fetch(global.tcpTalkUrl ? global.tcpTalkUrl("/api/gifs") : "/api/gifs")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((files) => {
+        if (!Array.isArray(files)) return;
+        let changed = false;
+        for (const f of files) {
+          if (!f || typeof f.url !== "string") continue;
+          if (!/\.gif(\?|$)/i.test(f.url)) continue;
+          const id = String(f.name || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+          if (!id) continue;
+          if (!FX_CATALOG.some((item) => item.id === id)) {
+            FX_CATALOG.push({
+              id,
+              file: `${f.name}.gif`,
+              emoji: "🎞️",
+              label: formatLabel(f.name),
+              url: f.url,
+              durationMs: DEFAULT_DURATION_MS,
+            });
+            changed = true;
+          }
+        }
+        if (changed) {
+          for (const cb of catalogListeners) {
+            try { cb(FX_CATALOG); } catch { }
+          }
+        }
+      })
+      .catch(() => { });
+  }
+
+  function onCatalogReady(cb) {
+    if (typeof cb === "function") catalogListeners.add(cb);
   }
 
   function isMuted() {
@@ -284,6 +344,8 @@
     return muted;
   }
 
+  syncServerGifs();
+
   global.ReactionsFX = {
     FX_CATALOG,
     play,
@@ -291,5 +353,6 @@
     isMuted,
     toggleMute,
     ensureStyles,
+    onCatalogReady,
   };
 })(window);

@@ -6,10 +6,11 @@
   <title>Connected Kamine</title>
   <link rel="manifest" href="/manifest.json" />
   <script type="module" src="/vendor/emoji-picker/index.js"></script>
+  <script src="/js/mobile-host.js"></script>
   <script src="/js/pin-security.js"></script>
   <script src="/js/offline-store.js"></script>
   <script src="/js/bluetooth-client.js"></script>
-  <script src="/js/reactions-fx.js"></script>
+  <script src="/js/reactions-fx.js?v=6"></script>
 
   <style>
     :root {
@@ -1519,23 +1520,9 @@
       </div>
 
       <div>
-        <div class="section-title">Groups</div>
+        <div class="section-title">Group</div>
         <div id="groupList" class="group-list"></div>
       </div>
-
-      <form id="createGroupForm" class="create-group">
-        <input
-          id="newGroupInput"
-          placeholder="Channel name..."
-          maxlength="30"
-          autocomplete="off"
-        />
-        <select id="newChannelKind" title="Channel visibility" style="border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:12px;padding:4px;">
-          <option value="public">Public</option>
-          <option value="private">Private</option>
-        </select>
-        <button type="submit">Create</button>
-      </form>
 
       <div class="members-box">
         <div class="section-title">Online in #<span id="membersRoom">general</span></div>
@@ -1550,12 +1537,14 @@
           <div class="header-sub" id="memberCountLabel">0 online</div>
         </div>
         <div class="header-right">
+          <button type="button" id="hostJoinBtn" class="header-btn" title="Host or Join Chat on Wi-Fi / Hotspot" style="display: none;">📱 Host/Join</button>
           <button type="button" id="notifyBtn" class="header-btn" title="Enable/disable push & sound notifications">🔔 Alerts</button>
           <button type="button" id="networkBtn" class="header-btn" title="Local Wi-Fi, Bluetooth & Pairing Status">📡 Network</button>
           <button type="button" id="pinSettingsBtn" class="header-btn" title="PIN & Auto-Lock Settings">🛡️ PIN</button>
           <button type="button" id="lockAppBtn" class="header-btn" title="Lock App Now">🔒 Lock</button>
           <button type="button" id="inviteBtn" class="header-btn" title="Copy group invite link">🔗 Invite</button>
           <button type="button" id="clearChatBtn" class="header-btn danger" title="Clear chat on your screen only">🧹 Clear</button>
+          <button type="button" id="toggleGifBarBtn" class="header-btn" title="Enter Admin PIN to unlock GIF buttons">🔒 Unlock GIFs</button>
           <button type="button" id="leaveChannelBtn" class="header-btn" title="Leave current channel" style="display: none;">🚪 Leave</button>
           <button type="button" id="deleteGroupBtn" class="header-btn danger" title="Delete this group (Admin only)" style="display: none;">🗑️ Delete Group</button>
           <div class="theme-switcher" role="group" aria-label="Color theme">
@@ -1589,12 +1578,14 @@
         <button type="button" id="unpinBtn" class="pinned-unpin" title="Unpin message" style="display: none;">✕</button>
       </div>
 
-      <div id="messages">
-        <div class="empty-hint">No messages yet in this group. Say hello! 👋</div>
+      <div class="chat-stage-wrap">
+        <div id="messages">
+          <div class="empty-hint">No messages yet in this group. Say hello! 👋</div>
+        </div>
+        <div id="typingBar" class="typing-bar"></div>
+        <div id="gifFxStage" class="gif-fx-stage" aria-live="polite" aria-hidden="true"></div>
       </div>
-
-      <div id="typingBar" class="typing-bar"></div>
-      <div id="reactionFxBar" class="rx-bar" aria-label="Interactive Ludo reactions"></div>
+      <div id="reactionFxBar" class="rx-bar" aria-label="GIF reactions"></div>
 
       <div id="replyPreview" class="reply-preview">
         <div class="reply-preview-text" id="replyPreviewText"></div>
@@ -1757,7 +1748,7 @@
     ];
 
     let localGifFiles = [];
-    fetch("/api/gifs")
+    fetch(window.tcpTalkUrl ? window.tcpTalkUrl("/api/gifs") : "/api/gifs")
       .then((r) => r.json())
       .then((files) => {
         if (Array.isArray(files)) {
@@ -2779,23 +2770,25 @@
 
     function renderGroups(groups) {
       groupListEl.innerHTML = "";
-      for (const g of groups) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "group-btn" + (g.name === currentRoom ? " active" : "");
+      const general = (groups || []).find((g) => g.name === "general") || {
+        name: "general",
+        kind: "public",
+        count: currentMembers.filter((m) => m.online !== false).length,
+      };
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "group-btn active";
 
-        const label = document.createElement("span");
-        const prefix = g.kind === "dm" ? "💬 " : (g.kind === "private" ? "🔒 " : "#");
-        label.textContent = prefix + (g.kind === "dm" ? "DM" : g.name);
+      const label = document.createElement("span");
+      label.textContent = "#general";
 
-        const count = document.createElement("span");
-        count.className = "group-count";
-        count.textContent = g.count;
+      const count = document.createElement("span");
+      count.className = "group-count";
+      count.textContent = general.count;
 
-        btn.append(label, count);
-        btn.addEventListener("click", () => joinGroup(g.name));
-        groupListEl.appendChild(btn);
-      }
+      btn.append(label, count);
+      btn.addEventListener("click", () => joinGroup("general"));
+      groupListEl.appendChild(btn);
     }
 
     function renderMembers(members, adminClientId) {
@@ -2951,7 +2944,7 @@
       const protocol = location.protocol === "https:" ? "wss:" : "ws:";
       const token = window.PinSecurity ? window.PinSecurity.getPinToken() : "";
       const qs = token ? `?pinToken=${encodeURIComponent(token)}` : "";
-      ws = new WebSocket(`${protocol}//${location.host}${qs}`);
+      ws = new WebSocket(window.tcpTalkWsUrl ? window.tcpTalkWsUrl(qs) : `${protocol}//${location.host}${qs}`);
 
       ws.onopen = () => {
         statusEl.textContent = "Connected";
@@ -3115,6 +3108,8 @@
         }
 
         if (data.type === "reaction_fx" && data.room === currentRoom) {
+          if (data.id && playedFxIds.has(data.id)) return;
+          if (data.id) playedFxIds.add(data.id);
           if (window.ReactionsFX) window.ReactionsFX.play(data);
           return;
         }
@@ -3260,18 +3255,12 @@
       }
     });
 
-    document.getElementById("createGroupForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const room = newGroupInput.value.trim();
-      if (!room) return;
-      const kind = document.getElementById("newChannelKind")?.value || "public";
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: "create_channel", room, kind, discoverable: kind === "public" }));
-      } else {
-        joinGroup(room);
-      }
-      newGroupInput.value = "";
-    });
+    const createGroupFormEl = document.getElementById("createGroupForm");
+    if (createGroupFormEl) {
+      createGroupFormEl.addEventListener("submit", (e) => {
+        e.preventDefault();
+      });
+    }
 
     document.getElementById("chatForm").addEventListener("submit", (event) => {
       event.preventDefault();
@@ -3294,7 +3283,7 @@
     document.getElementById("networkBtn").addEventListener("click", async () => {
       let info = null;
       try {
-        info = await (await fetch("/api/network", { cache: "no-store" })).json();
+        info = await (await fetch(window.tcpTalkUrl ? window.tcpTalkUrl("/api/network") : "/api/network", { cache: "no-store" })).json();
       } catch {}
       const modal = document.createElement("div");
       modal.className = "pin-overlay open";
@@ -3349,34 +3338,148 @@
       document.body.appendChild(modal);
     });
 
+    const playedFxIds = new Set();
+    const toggleGifBarBtn = document.getElementById("toggleGifBarBtn");
+    const gifBarUnlockedKey = "wifi_chat_gif_bar_unlocked";
+
+    function isGifBarUnlocked() {
+      return sessionStorage.getItem(gifBarUnlockedKey) === "1";
+    }
+
+    function syncGifBarVisibility() {
+      const rxBar = document.getElementById("reactionFxBar");
+      const unlocked = isGifBarUnlocked();
+      if (rxBar) {
+        rxBar.style.display = unlocked ? "flex" : "none";
+      }
+      if (toggleGifBarBtn) {
+        toggleGifBarBtn.textContent = unlocked ? "🔓 GIFs: ON" : "🔒 Unlock GIFs";
+        toggleGifBarBtn.title = unlocked
+          ? "Click to lock & hide all GIF buttons"
+          : "Enter Admin PIN to unlock GIF buttons";
+      }
+    }
+
+    function openGifUnlockModal() {
+      const existing = document.getElementById("gifUnlockModal");
+      if (existing) existing.remove();
+      const modal = document.createElement("div");
+      modal.id = "gifUnlockModal";
+      modal.style.cssText = [
+        "position:fixed",
+        "inset:0",
+        "z-index:6000",
+        "display:flex",
+        "align-items:center",
+        "justify-content:center",
+        "padding:16px",
+        "background:rgba(15,23,42,0.58)",
+        "backdrop-filter:blur(4px)"
+      ].join(";");
+      modal.innerHTML = `
+        <div style="width:100%;max-width:340px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+          <h3 style="margin:0 0 6px 0;font-size:17px;">🔒 Unlock GIF Buttons</h3>
+          <p style="margin:0 0 14px 0;font-size:13px;color:var(--muted);">Enter Admin PIN to unlock all GIF reaction buttons.</p>
+          <form id="gifUnlockForm" style="display:flex;flex-direction:column;gap:10px;">
+            <input id="gifUnlockPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="Enter Admin PIN..." autocomplete="off" required style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font-size:15px;outline:none;" />
+            <div id="gifUnlockErr" style="color:#ef4444;font-size:12px;min-height:16px;"></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button type="button" id="gifUnlockCancelBtn" style="border:1px solid var(--border);background:var(--surface-alt);color:var(--text);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;">Cancel</button>
+              <button type="submit" style="border:0;background:var(--primary);color:#fff;border-radius:10px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;">Unlock</button>
+            </div>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      const pinInput = document.getElementById("gifUnlockPinInput");
+      const errEl = document.getElementById("gifUnlockErr");
+      const cancelBtn = document.getElementById("gifUnlockCancelBtn");
+      const form = document.getElementById("gifUnlockForm");
+      setTimeout(() => pinInput && pinInput.focus(), 20);
+
+      cancelBtn.addEventListener("click", () => modal.remove());
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.remove();
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pin = (pinInput.value || "").trim();
+        if (!pin) return;
+        errEl.textContent = "";
+        try {
+          const res = await fetch(window.tcpTalkUrl ? window.tcpTalkUrl("/api/pin/verify") : "/api/pin/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pin }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok) {
+            sessionStorage.setItem(gifBarUnlockedKey, "1");
+            syncGifBarVisibility();
+            modal.remove();
+          } else {
+            errEl.textContent = data.error || "Incorrect Admin PIN.";
+            pinInput.select();
+          }
+        } catch {
+          errEl.textContent = "Could not verify PIN.";
+        }
+      });
+    }
+
+    if (toggleGifBarBtn) {
+      toggleGifBarBtn.addEventListener("click", () => {
+        if (isGifBarUnlocked()) {
+          sessionStorage.removeItem(gifBarUnlockedKey);
+          syncGifBarVisibility();
+        } else {
+          openGifUnlockModal();
+        }
+      });
+    }
+
+    syncGifBarVisibility();
+
     if (window.ReactionsFX) {
       window.ReactionsFX.ensureStyles();
       const rxBar = document.getElementById("reactionFxBar");
-      if (rxBar) {
+      const renderReactionFxBar = () => {
+        if (!rxBar) return;
+        rxBar.innerHTML = "";
         for (const item of window.ReactionsFX.FX_CATALOG) {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "rx-btn";
+          btn.dataset.fx = item.id;
+          btn.title = `${item.label} (${(item.durationMs / 1000).toFixed(1)}s)`;
           btn.textContent = `${item.emoji} ${item.label}`;
           btn.addEventListener("click", () => {
             if (!window.ReactionsFX.canSendReaction()) return;
             const other = currentMembers.find((m) => m.clientId && m.clientId !== myClientId) || currentMembers[0];
+            const fxId = (crypto.randomUUID ? crypto.randomUUID() : `fx-${Date.now()}-${Math.random().toString(36).slice(2)}`);
             const fxPayload = {
               type: "reaction_fx",
-              id: (crypto.randomUUID ? crypto.randomUUID() : `fx-${Date.now()}-${Math.random().toString(36).slice(2)}`),
+              id: fxId,
               room: currentRoom,
               fx: item.id,
+              gifUrl: item.url,
+              label: item.label,
+              durationMs: item.durationMs,
               senderName: getActiveSenderName(),
               targetName: other ? other.name : "",
               targetAvatar: other && other.avatar ? other.avatar : getProfileIcon(other ? other.name : "Guest"),
             };
+            playedFxIds.add(fxId);
+            if (playedFxIds.size > 200) {
+              playedFxIds.delete(playedFxIds.values().next().value);
+            }
+            window.ReactionsFX.play(fxPayload);
             if (ws && ws.readyState === WebSocket.OPEN) {
               ws.send(JSON.stringify(fxPayload));
             } else if (window.BluetoothTransport && window.BluetoothTransport.isConnected()) {
               window.BluetoothTransport.send(fxPayload);
-              window.ReactionsFX.play(fxPayload);
-            } else {
-              window.ReactionsFX.play(fxPayload);
             }
           });
           rxBar.appendChild(btn);
@@ -3393,6 +3496,10 @@
           syncMuteLabel();
         });
         rxBar.appendChild(muteBtn);
+      };
+      renderReactionFxBar();
+      if (window.ReactionsFX.onCatalogReady) {
+        window.ReactionsFX.onCatalogReady(renderReactionFxBar);
       }
     }
 
@@ -3413,16 +3520,33 @@
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
 
-    if (window.PinSecurity) {
-      window.PinSecurity.ensureUnlocked().then(() => {
+    const hostJoinBtn = document.getElementById("hostJoinBtn");
+    if (hostJoinBtn && window.TcpTalkMobile && window.TcpTalkMobile.isAndroidApp()) {
+      hostJoinBtn.style.display = "inline-flex";
+      hostJoinBtn.addEventListener("click", async () => {
+        const prev = window.TcpTalkMobile.getHostOrigin();
+        const next = await window.TcpTalkMobile.openHostJoinModal(true);
+        if (next && next !== prev) {
+          location.reload();
+        }
+      });
+    }
+
+    const startAppFlow = async () => {
+      if (window.TcpTalkMobile && window.TcpTalkMobile.isAndroidApp()) {
+        await window.TcpTalkMobile.ensureConnected();
+      }
+      if (window.PinSecurity) {
+        await window.PinSecurity.ensureUnlocked();
         myRealName = sessionStorage.getItem("wifi_chat_session_name") || localStorage.getItem("wifi_chat_real_name") || myRealName;
         shareRealName = localStorage.getItem("wifi_chat_share_real") !== "0";
         updateIdentityUI();
         connect();
-      });
-    } else {
-      connect();
-    }
+      } else {
+        connect();
+      }
+    };
+    startAppFlow();
   </script>
 </body>
 </html>
