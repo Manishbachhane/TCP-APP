@@ -2,20 +2,6 @@
   "general": {
     "history": [
       {
-        "id": "aad25215-b113-49d7-bbad-e5058e874f1a",
-        "clientId": "6f0dea77-93b3-4888-8730-c1cf8cc1f3cd",
-        "type": "chat",
-        "kind": "text",
-        "replyTo": null,
-        "reactions": {},
-        "status": "read",
-        "room": "general",
-        "name": "Kheema Pav Chikna Chameli",
-        "text": "monish",
-        "time": "2026-12-04T14:16:08.451Z",
-        "edited": false
-      },
-      {
         "id": "236efac1-ae7a-4ddc-bef3-59575a87ee53",
         "clientId": "6f0dea77-93b3-4888-8730-c1cf8cc1f3cd",
         "type": "chat",
@@ -1533,16 +1519,31 @@
         "kind": "text",
         "replyTo": null,
         "reactions": {},
-        "status": "sent",
+        "status": "read",
         "room": "general",
         "name": "Garam Chhapri",
         "avatar": null,
         "text": "gop gop gop",
         "time": "2026-12-07T12:11:08.278Z",
         "edited": false
+      },
+      {
+        "id": "msg-1796646526398-yqg9rsdc7d",
+        "clientId": "1796646520020.4124",
+        "type": "chat",
+        "kind": "text",
+        "replyTo": null,
+        "reactions": {},
+        "status": "sent",
+        "room": "general",
+        "name": "Kheema Pav Bhindi",
+        "avatar": "",
+        "text": "break",
+        "time": "2026-12-07T12:28:46.531Z",
+        "edited": false
       }
     ],
-    "adminClientId": "1796643462989.989",
+    "adminClientId": "1796646520020.4124",
     "pinned": null,
     "kind": "public",
     "discoverable": true,
@@ -1550,7 +1551,7 @@
   },
   "kamina-group": {
     "history": [],
-    "adminClientId": "1796643462989.989",
+    "adminClientId": "1796646520020.4124",
     "pinned": null,
     "kind": "public",
     "discoverable": true,
