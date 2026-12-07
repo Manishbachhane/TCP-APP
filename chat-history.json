@@ -2,20 +2,6 @@
   "general": {
     "history": [
       {
-        "id": "d431047f-739d-44b3-a8f0-4047babec247",
-        "clientId": "1796389359709.7239",
-        "type": "chat",
-        "kind": "text",
-        "replyTo": null,
-        "reactions": {},
-        "status": "read",
-        "room": "general",
-        "name": "Kachcha Badam",
-        "text": "kon khayega",
-        "time": "2026-12-04T14:15:56.592Z",
-        "edited": false
-      },
-      {
         "id": "aad25215-b113-49d7-bbad-e5058e874f1a",
         "clientId": "6f0dea77-93b3-4888-8730-c1cf8cc1f3cd",
         "type": "chat",
@@ -1539,6 +1525,21 @@
         "text": "baki kha ho",
         "time": "2026-12-07T12:04:26.908Z",
         "edited": false
+      },
+      {
+        "id": "msg-1796645468261-3gzmqykjky9",
+        "clientId": "1796643462989.989",
+        "type": "chat",
+        "kind": "text",
+        "replyTo": null,
+        "reactions": {},
+        "status": "sent",
+        "room": "general",
+        "name": "Garam Chhapri",
+        "avatar": null,
+        "text": "gop gop gop",
+        "time": "2026-12-07T12:11:08.278Z",
+        "edited": false
       }
     ],
     "adminClientId": "1796643462989.989",
@@ -1549,7 +1550,7 @@
   },
   "kamina-group": {
     "history": [],
-    "adminClientId": "70a9c0d1-2713-499f-aa1d-471cbaa9f8a2",
+    "adminClientId": "1796643462989.989",
     "pinned": null,
     "kind": "public",
     "discoverable": true,
@@ -1565,7 +1566,7 @@
   },
   "test-clear": {
     "history": [],
-    "adminClientId": null,
+    "adminClientId": "1796643462989.989",
     "pinned": null,
     "kind": "public",
     "discoverable": true,
@@ -1589,5 +1590,32 @@
     "kind": "public",
     "discoverable": true,
     "allowedClientIds": []
+  },
+  "dm:1796643462989-989:2185da4b-8f81-43aa-95fb-90214731e5b8": {
+    "history": [
+      {
+        "id": "msg-1796645494922-8ywcg773nm7",
+        "clientId": "1796643462989.989",
+        "type": "chat",
+        "kind": "text",
+        "replyTo": null,
+        "reactions": {},
+        "status": "sent",
+        "room": "dm:1796643462989-989:2185da4b-8f81-43aa-95fb-90214731e5b8",
+        "name": "Dhaba Gappu",
+        "avatar": "",
+        "text": "helo",
+        "time": "2026-12-07T12:11:34.925Z",
+        "edited": false
+      }
+    ],
+    "adminClientId": "1796643462989.989",
+    "pinned": null,
+    "kind": "dm",
+    "discoverable": false,
+    "allowedClientIds": [
+      "1796643462989.989",
+      "2185da4b-8f81-43aa-95fb-90214731e5b8"
+    ]
   }
 }

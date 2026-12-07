@@ -188,7 +188,7 @@
   // --- State ---
   let locked = true;
   let pinToken = "";
-  let serverStatus = { configured: false, isAdminHost: false, offline: false };
+  let serverStatus = { configured: false, isAdminHost: false, offline: false, rememberedName: "" };
   let unlockResolvers = [];
   let hiddenAt = null;
   let lastActivityAt = Date.now();
@@ -240,12 +240,21 @@
       const res = await fetch("/api/pin/status", { cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
-      serverStatus = { configured: Boolean(data.configured), isAdminHost: Boolean(data.isAdminHost), offline: false };
+      serverStatus = {
+        configured: Boolean(data.configured),
+        isAdminHost: Boolean(data.isAdminHost),
+        rememberedName: typeof data.rememberedName === "string" ? data.rememberedName : "",
+        offline: false,
+      };
+      if (serverStatus.rememberedName && !localStorage.getItem("wifi_chat_real_name")) {
+        localStorage.setItem("wifi_chat_real_name", serverStatus.rememberedName);
+      }
     } catch {
       const rec = loadRecord();
       serverStatus = {
         configured: Boolean(rec && rec.pinHash),
         isAdminHost: false,
+        rememberedName: "",
         offline: true,
       };
     }
@@ -301,7 +310,7 @@
 
   function renderAdminSetupScreen() {
     ensureOverlay();
-    const savedRealName = localStorage.getItem("wifi_chat_real_name") || "";
+    const savedRealName = localStorage.getItem("wifi_chat_real_name") || serverStatus.rememberedName || "";
     const card = overlayEl.querySelector("#pinCard");
     card.innerHTML = `
       <div class="pin-badge">👑</div>
@@ -370,7 +379,7 @@
         const res = await fetch("/api/pin/setup", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pin: p1, confirmPin: p2 }),
+          body: JSON.stringify({ pin: p1, confirmPin: p2, name: enteredName }),
         });
         const data = await res.json();
         if (!res.ok) {
@@ -413,7 +422,7 @@
 
   function renderUnlockScreen(reason = "") {
     ensureOverlay();
-    const savedRealName = localStorage.getItem("wifi_chat_real_name") || "";
+    const savedRealName = localStorage.getItem("wifi_chat_real_name") || serverStatus.rememberedName || "";
     const card = overlayEl.querySelector("#pinCard");
     card.innerHTML = `
       <div class="pin-badge">🔒</div>
@@ -501,7 +510,7 @@
         const res = await fetch("/api/pin/verify", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pin: candidate }),
+          body: JSON.stringify({ pin: candidate, name: nameInp.value.trim().slice(0, 30) }),
         });
         const data = await res.json();
         if (res.ok && data.ok) {
