@@ -734,6 +734,7 @@ const httpServer = http.createServer(async (req, res) => {
       }
       if (verifySecretScrypt(pin, pinConfig.pinSalt, pinConfig.pinHash)) {
         pinAttemptsByIp.delete(ip);
+        return sendJson(res, 200, { ok: true, token: issuePinToken() });
         if (typeof body.name === "string" && body.name.trim()) {
           rememberNameForIp(req, body.name);
         }
