@@ -1,0 +1,61 @@
+{
+  "name": "emoji-picker-element-data",
+  "version": "1.9.0",
+  "description": "JSON files built from emojibase-data, designed for emoji-picker-element",
+  "type": "module",
+  "scripts": {
+    "prepare": "pnpm run build",
+    "build": "node build.js"
+  },
+  "keywords": [
+    "emoji",
+    "picker",
+    "element",
+    "data",
+    "emojibase"
+  ],
+  "author": "Nolan Lawson <nolan@nolanlawson.com>",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "emojibase-data": "18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nolanlawson/emoji-picker-element-data.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nolanlawson/emoji-picker-element-data/issues"
+  },
+  "homepage": "https://github.com/nolanlawson/emoji-picker-element-data#readme",
+  "packageManager": "pnpm@12.24.0+sha512.5f90f50a48aa40f01dc43bd3acb528922fd899d3b909015fdb23af73bb31c578f29ceb29be9a4d6f0146adb34206aac332796043cc5024b815ef76288cbac767",
+  "files": [
+    "bn",
+    "da",
+    "de",
+    "en",
+    "en-gb",
+    "es",
+    "es-mx",
+    "et",
+    "fi",
+    "fr",
+    "hi",
+    "hu",
+    "it",
+    "ja",
+    "ko",
+    "lt",
+    "ms",
+    "nb",
+    "nl",
+    "pl",
+    "pt",
+    "ru",
+    "sv",
+    "th",
+    "uk",
+    "vi",
+    "zh",
+    "zh-hant"
+  ]
+}
