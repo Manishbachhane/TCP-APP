@@ -328,7 +328,7 @@
       <h2 class="pin-title">Admin: Create Access PIN</h2>
       <p class="pin-sub">Enter your name and create the 4-digit PIN to share with others so they can join.</p>
       <form id="pinSetupForm" class="pin-form" autocomplete="off">
-        <label class="pin-label">Your Name <span style="color:#ef4444;">*</span>
+        <label class="pin-label"><span>Your Name <span style="color:#ef4444;">*</span></span>
           <input id="adminNameInput" class="pin-input" type="text" minlength="1" maxlength="30" placeholder="Enter your name (required)" value="${savedRealName.replace(/"/g, "&quot;")}" required />
         </label>
         <label class="pin-label">Enter 4-Digit PIN
@@ -441,7 +441,7 @@
       <h2 class="pin-title">Enter Access PIN</h2>
       <p class="pin-sub">${reason || "Enter your name and the 4-digit PIN provided by the Admin to join."}</p>
       <form id="pinUnlockForm" class="pin-form" autocomplete="off">
-        <label class="pin-label">Your Name <span style="color:#ef4444;">*</span>
+        <label class="pin-label"><span>Your Name <span style="color:#ef4444;">*</span></span>
           <input id="pinUserNameInput" class="pin-input" type="text" minlength="1" maxlength="30" placeholder="Enter your name (required)" value="${savedRealName.replace(/"/g, "&quot;")}" required />
         </label>
         <label class="pin-label">4-Digit Access PIN

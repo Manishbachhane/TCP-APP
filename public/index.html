@@ -2814,7 +2814,7 @@
         if (m.online === false) row.style.opacity = "0.55";
 
         const avatar = createAvatar(
-          m.realName || m.name,
+          m.name,
           true,
           m.clientId === myClientId ? myCustomIcon || null : (m.avatar || null)
         );
@@ -2823,12 +2823,12 @@
 
         const primarySpan = document.createElement("span");
         primarySpan.style.cssText = "font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
-        primarySpan.textContent = m.realName ? m.realName : m.name;
+        primarySpan.textContent = m.name;
 
         const subSpan = document.createElement("span");
         subSpan.style.cssText = "font-size:10px;color:var(--muted);";
         const tLabel = m.online === false ? "⚫ Offline" : (m.transport === "bluetooth" ? "🔵 BT" : (m.transport === "tcp" ? "💻 TCP" : "📶 Wi-Fi"));
-        subSpan.textContent = m.realName && m.realName !== m.name ? `${m.name} · ${tLabel}` : tLabel;
+        subSpan.textContent = tLabel;
 
         nameWrap.append(primarySpan, subSpan);
         row.append(avatar, nameWrap);
@@ -2844,7 +2844,7 @@
         if (m.clientId && m.clientId !== myClientId) {
           const dmBtn = document.createElement("button");
           dmBtn.type = "button";
-          dmBtn.title = `Start private chat with ${m.realName || m.name}`;
+          dmBtn.title = `Start private chat with ${m.name}`;
           dmBtn.textContent = "💬";
           dmBtn.style.cssText = "border:0;background:transparent;cursor:pointer;font-size:13px;padding:2px 4px;";
           dmBtn.addEventListener("click", (e) => {
@@ -2872,7 +2872,7 @@
             kickBtn.style.cssText = "border:0;background:transparent;cursor:pointer;font-size:12px;padding:2px;";
             kickBtn.addEventListener("click", (e) => {
               e.stopPropagation();
-              if (confirm(`Remove ${m.realName || m.name} from #${currentRoom}?`)) {
+              if (confirm(`Remove ${m.name} from #${currentRoom}?`)) {
                 ws.send(JSON.stringify({ type: "admin_action", room: currentRoom, targetClientId: m.clientId, action: "kick" }));
               }
             });
@@ -3367,7 +3367,7 @@
               room: currentRoom,
               fx: item.id,
               senderName: getActiveSenderName(),
-              targetName: other ? (other.realName || other.name) : "",
+              targetName: other ? other.name : "",
               targetAvatar: other && other.avatar ? other.avatar : getProfileIcon(other ? other.name : "Guest"),
             };
             if (ws && ws.readyState === WebSocket.OPEN) {

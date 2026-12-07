@@ -2,62 +2,6 @@
   "general": {
     "history": [
       {
-        "id": "2adc5ddc-fd59-4373-a178-70ff088b47c4",
-        "clientId": "1796633708773.1875",
-        "type": "chat",
-        "kind": "text",
-        "replyTo": null,
-        "reactions": {},
-        "status": "read",
-        "room": "general",
-        "name": "Fenkuram",
-        "text": "सपने वो नहीं जो हम सोते वक्त देखते हैं, सपने वो हैं जो हमें सोने नहीं देते।",
-        "time": "2026-12-07T08:56:27.878Z",
-        "edited": false
-      },
-      {
-        "id": "feda846a-30a4-4dda-a116-c1beca7ebab2",
-        "clientId": "1796633708773.1875",
-        "type": "chat",
-        "kind": "text",
-        "replyTo": null,
-        "reactions": {},
-        "status": "read",
-        "room": "general",
-        "name": "Rogan Tingu",
-        "text": "ab isko modifi krege",
-        "time": "2026-12-07T08:56:36.071Z",
-        "edited": false
-      },
-      {
-        "id": "43f9d7af-385d-447d-a1ba-a6b6f6cc5a16",
-        "clientId": "1796633708773.1875",
-        "type": "chat",
-        "kind": "text",
-        "replyTo": null,
-        "reactions": {},
-        "status": "read",
-        "room": "general",
-        "name": "Khatmal",
-        "text": "हर महान इंसान की शुरुआत संघर्ष से हुई है, चाहे वो धीरूभाई अंबानी हों या अमिताभ बच्चन। लोगों ने रोका, हालात ने परखा, लेकिन उन्होंने हार नहीं मानी। सपने वो नहीं जो हम सोते वक्त देखते हैं, सपने वो हैं जो हमें सोने नहीं देते। इसलिए सपने बड़े देखो और उन्हें पूरा करने के लिए आखिरी दम तक मेहनत करो।",
-        "time": "2026-12-07T08:57:25.309Z",
-        "edited": false
-      },
-      {
-        "id": "4ee5cf10-6148-4fe5-8e94-56c041998a92",
-        "clientId": "1796633708773.1875",
-        "type": "chat",
-        "kind": "text",
-        "replyTo": null,
-        "reactions": {},
-        "status": "read",
-        "room": "general",
-        "name": "Gappu",
-        "text": "jo gya vo gandmara",
-        "time": "2026-12-07T08:59:17.673Z",
-        "edited": false
-      },
-      {
         "id": "e58b79fe-6bb4-44ad-816e-dddb7401ffc5",
         "clientId": "eb83c546-5237-4279-ae60-cd90b46f9982",
         "type": "chat",
@@ -1541,8 +1485,10 @@
             {
               "text": "maggie",
               "votes": [
-                "1796648053993.8198",
-                "8f00d056-05ad-43a9-9eab-7695849d9b17"
+                "8f00d056-05ad-43a9-9eab-7695849d9b17",
+                "1796648809411.4124",
+                "be7705fd-aded-4297-909f-d333c3a722e9",
+                "1796648053993.8198"
               ]
             },
             {
@@ -1556,12 +1502,77 @@
           ]
         },
         "replyTo": null,
-        "reactions": {},
+        "reactions": {
+          "👍": [
+            "be7705fd-aded-4297-909f-d333c3a722e9",
+            "1796648809411.4124"
+          ]
+        },
         "status": "read",
         "room": "general",
         "name": "Anda Nalla Nawab",
         "text": "📊 Poll: vote kro",
         "time": "2026-12-07T12:54:52.403Z",
+        "edited": false
+      },
+      {
+        "id": "msg-1796649445722-q3bhx14n7v",
+        "clientId": "1796648809411.4124",
+        "type": "chat",
+        "kind": "text",
+        "replyTo": null,
+        "reactions": {},
+        "status": "read",
+        "room": "general",
+        "name": "Pepper Dhakkan Raja",
+        "avatar": "",
+        "text": "kab khao ge",
+        "time": "2026-12-07T13:17:25.731Z",
+        "edited": false
+      },
+      {
+        "id": "msg-1796649479507-6pdzcnmsdkl",
+        "clientId": "1796648053993.8198",
+        "type": "chat",
+        "kind": "text",
+        "replyTo": null,
+        "reactions": {},
+        "status": "read",
+        "room": "general",
+        "name": "Anda Tuntuniya",
+        "avatar": "",
+        "text": "jese hi idher call start hoga tb",
+        "time": "2026-12-07T13:17:59.501Z",
+        "edited": false
+      },
+      {
+        "id": "msg-1796649490051-c7h1ap2vqzw",
+        "clientId": "1796648053993.8198",
+        "type": "chat",
+        "kind": "text",
+        "replyTo": null,
+        "reactions": {},
+        "status": "read",
+        "room": "general",
+        "name": "Butter Dhakkan",
+        "avatar": null,
+        "text": "7.15 tk",
+        "time": "2026-12-07T13:18:10.042Z",
+        "edited": false
+      },
+      {
+        "id": "msg-1796649733329-mm52ya1puo9",
+        "clientId": "1796648809411.4124",
+        "type": "chat",
+        "kind": "text",
+        "replyTo": null,
+        "reactions": {},
+        "status": "read",
+        "room": "general",
+        "name": "Crispy Lappu",
+        "avatar": null,
+        "text": "ok",
+        "time": "2026-12-07T13:22:13.316Z",
         "edited": false
       }
     ],
@@ -1606,14 +1617,6 @@
       "a615f168-1aa2-4fe0-8542-d57d995480a8"
     ]
   },
-  "dm-1796643462989-989-a615f168-": {
-    "history": [],
-    "adminClientId": null,
-    "pinned": null,
-    "kind": "public",
-    "discoverable": true,
-    "allowedClientIds": []
-  },
   "dm:1796643462989-989:2185da4b-8f81-43aa-95fb-90214731e5b8": {
     "history": [
       {
@@ -1639,6 +1642,36 @@
     "allowedClientIds": [
       "1796643462989.989",
       "2185da4b-8f81-43aa-95fb-90214731e5b8"
+    ]
+  },
+  "dm-1796643462989-989-a615f168-": {
+    "history": [],
+    "adminClientId": "1796648053993.8198",
+    "pinned": null,
+    "kind": "public",
+    "discoverable": true,
+    "allowedClientIds": []
+  },
+  "dm:8b7148a8-a18f-47e2-b950-45e7878c6e74:be7705fd-aded-4297-909f-d333c3a722e9": {
+    "history": [],
+    "adminClientId": "be7705fd-aded-4297-909f-d333c3a722e9",
+    "pinned": null,
+    "kind": "dm",
+    "discoverable": false,
+    "allowedClientIds": [
+      "8b7148a8-a18f-47e2-b950-45e7878c6e74",
+      "be7705fd-aded-4297-909f-d333c3a722e9"
+    ]
+  },
+  "dm:1796648053993-8198:1796648809411-4124": {
+    "history": [],
+    "adminClientId": "1796648053993.8198",
+    "pinned": null,
+    "kind": "dm",
+    "discoverable": false,
+    "allowedClientIds": [
+      "1796648053993.8198",
+      "1796648809411.4124"
     ]
   }
 }
